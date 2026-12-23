@@ -1,8 +1,8 @@
-NATSUKI PET v3.2 — mascota de escritorio ligera (CachyOS / KDE Plasma 6)
+NATSUKI PET v3.3.1 — mascota de escritorio ligera (CachyOS / KDE Plasma 6)
 Reescrita en Rust: sin Qt, ~5.5 MB de RAM y sin fugas de memoria.
 
 INSTALAR / ACTUALIZAR
-  unzip natsuki-pet-v3.2.zip && cd natsuki-pet && ./instalar.sh
+  unzip natsuki-pet-v3.3.1.zip && cd natsuki-pet && ./instalar.sh
   (Si ya tienes la 2.9 o la 3.0: en su menú elige «Actualizar (zip en Descargas)» con
    este zip en Descargas. La primera compilación baja las bibliotecas de Rust
    y tarda un minuto; si no tienes Rust, el instalador pone el paquete «rust».)
@@ -35,6 +35,23 @@ ACTUALIZAR DESDE SU MENÚ (clic derecho)
                                   si faltan bibliotecas de Rust por bajar)
   Las dos abren Konsole, comparan versiones y te piden tu contraseña para
   instalar. No se actualiza sola: solo cuando tú lo eliges.
+
+CAMBIOS 3.3.1
+  • Al agarrarla y moverla rápido ya no se queda atrás del cursor (en la 3.3.0
+    el tope de fuerza contra las paredes también la frenaba en el aire).
+  • El polvo sale delante de Natsuki.
+
+CAMBIOS 3.3
+  • Polvo nuevo: nubes con sombra de dos tonos y un solo contorno que se rompen
+    en bolitas, rayitas de impacto en punta y estrellitas en los golpes fuertes.
+    Dibujarlo cuesta la mitad que antes.
+  • El polvo ya no se corta en línea recta: cada golpe tiene su propia ventana.
+  • Arrastrarla sobre la barra de tareas ya no la mete en ella: se para encima.
+    Y ya no da latigazos al apretarla contra el suelo.
+  • Sin tirones con la compu cargada (renders, juegos): pide prioridad de tiempo
+    real, la más baja, como KWin; dibuja cada cuadro para la hora que le tocaba y
+    no le amontona cuadros a X. Si el sistema no da permiso, usa la mejor
+    prioridad normal que pueda.
 
 CAMBIOS 3.2
   • Se actualiza desde GitHub o desde el zip en Descargas.

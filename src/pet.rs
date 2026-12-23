@@ -883,21 +883,25 @@ impl Pet {
         }
         if let Some(t) = self.frame_next {
             if t <= now {
-                let mut next = t + self.interval;
-                if next <= now {
-                    next = now + self.interval;
+                // El cuadro se dibuja para la hora que le TOCABA, no para la hora en que
+                // alcanzó a despertar: con la compu cargada despierta tarde unos ms al
+                // azar, y si eso entra en la posición se ve como tirones. Si se perdió
+                // cuadros enteros se los salta, sin salirse de la misma rejilla.
+                let lost = (now - t).as_nanos() / self.interval.as_nanos();
+                let due = t + self.interval * lost as u32;
+                self.frame_next = Some(due + self.interval);
+                if x.behind() {
+                    return false; // el siguiente cuadro avanza lo de los dos
                 }
-                self.frame_next = Some(next);
-                self.on_frame(x, scr, rng);
+                self.on_frame(due, x, scr, rng);
                 return true;
             }
         }
         false
     }
 
-    fn on_frame(&mut self, x: &mut X, scr: &Screens, rng: &mut Rng) {
-        let now = Instant::now();
-        let dt = now.duration_since(self.clock).as_secs_f64().min(0.05);
+    fn on_frame(&mut self, now: Instant, x: &mut X, scr: &Screens, rng: &mut Rng) {
+        let dt = now.duration_since(self.clock).as_secs_f64().min(0.1);
         self.clock = now;
         if dt <= 0.0 {
             return;

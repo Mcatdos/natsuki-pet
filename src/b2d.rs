@@ -250,6 +250,9 @@ pub struct Joint {
     pub body2: usize,
     pub bias_factor: f32,
     pub softness: f32,
+    /// Impulso máximo por paso: sin tope, un pin que jala contra una pared acumula
+    /// fuerza hasta que el cuerpo sale disparado dando vueltas.
+    pub max_impulse: f32,
 }
 
 const ACCUMULATE_IMPULSES: bool = true;
@@ -295,6 +298,7 @@ impl World {
             local_anchor2: rot2t.mv(anchor - bb2.position),
             body1: b1,
             body2: b2,
+            max_impulse: f32::MAX,
             bias_factor: 0.2,
             softness: 0.0,
             ..Default::default()
@@ -536,12 +540,17 @@ impl Joint {
         let dv = b2.velocity + cross_sv(b2.angular_velocity, self.r2)
             - b1.velocity
             - cross_sv(b1.angular_velocity, self.r1);
-        let impulse = self.m.mv(self.bias - dv - self.softness * self.p);
+        let old = self.p;
+        self.p += self.m.mv(self.bias - dv - self.softness * self.p);
+        let len = self.p.length();
+        if len > self.max_impulse {
+            self.p *= self.max_impulse / len;
+        }
+        let impulse = self.p - old;
         b1.velocity -= b1.inv_mass * impulse;
         b1.angular_velocity -= b1.inv_i * cross(self.r1, impulse);
         b2.velocity += b2.inv_mass * impulse;
         b2.angular_velocity += b2.inv_i * cross(self.r2, impulse);
-        self.p += impulse;
     }
 }
 

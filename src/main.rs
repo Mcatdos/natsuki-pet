@@ -96,6 +96,49 @@ fn quit_on_signals() -> Option<RawFd> {
     Some(fds[0])
 }
 
+// --- Fluidez con la compu cargada ---------------------------------------------------
+
+/// Se acabó el tiempo de CPU seguido que permite el tiempo real: algo se trabó.
+extern "C" fn on_cpu_hog(_: libc::c_int) {
+    unsafe {
+        let p: libc::sched_param = std::mem::zeroed();
+        libc::sched_setscheduler(0, libc::SCHED_OTHER, &p);
+    }
+}
+
+/// Que un render o un juego no la dejen esperando turno: usa ~1 ms de CPU por cuadro,
+/// pero lo necesita a tiempo. Pide tiempo real con la prioridad más baja (como KWin);
+/// si el sistema no lo permite, el «nice» más alto que se pueda. Los programas que
+/// lance (Konsole, la compilación al actualizar) NO lo heredan.
+/// Seguro: si llegara a ocupar 0.2 s de CPU sin parar, vuelve a prioridad normal.
+fn raise_priority() {
+    unsafe {
+        libc::prctl(libc::PR_SET_TIMERSLACK, 1 as libc::c_ulong); // despertar en punto (normal: hasta 50 µs tarde)
+        let mut lim: libc::rlimit = std::mem::zeroed();
+        libc::getrlimit(libc::RLIMIT_RTTIME, &mut lim);
+        lim.rlim_cur = lim.rlim_max.min(200_000);
+        let mut sa: libc::sigaction = std::mem::zeroed();
+        sa.sa_sigaction = on_cpu_hog as *const () as usize;
+        sa.sa_flags = libc::SA_RESTART;
+        libc::sigemptyset(&mut sa.sa_mask);
+        let p = libc::sched_param { sched_priority: 1 };
+        if libc::sigaction(libc::SIGXCPU, &sa, std::ptr::null_mut()) == 0
+            && libc::setrlimit(libc::RLIMIT_RTTIME, &lim) == 0
+            && libc::sched_setscheduler(0, libc::SCHED_RR | libc::SCHED_RESET_ON_FORK, &p) == 0
+        {
+            return;
+        }
+        let normal = libc::sched_param { sched_priority: 0 };
+        libc::sched_setscheduler(0, libc::SCHED_OTHER | libc::SCHED_RESET_ON_FORK, &normal);
+        let now = libc::getpriority(libc::PRIO_PROCESS, 0);
+        for n in -11..now {
+            if libc::setpriority(libc::PRIO_PROCESS, 0, n) == 0 {
+                return;
+            }
+        }
+    }
+}
+
 // --- Programas externos ------------------------------------------------------------
 
 fn has_program(name: &str) -> bool {
@@ -384,9 +427,10 @@ impl App {
                         self.menu.expose(&mut self.x);
                     }
                 } else if let Some(d) = self.dust.as_mut() {
-                    d.expose(&mut self.x, r);
+                    d.expose(&mut self.x, e.window);
                 }
             }
+            Event::ClientMessage(e) if e.type_ == self.x.atoms._NATSUKI_FRAME => self.x.frame_done(),
             Event::RandrScreenChangeNotify(_) | Event::RandrNotify(_) => self.screens_soon(),
             Event::PropertyNotify(e) if e.window == self.x.root && e.atom == self.x.atoms._NET_WORKAREA => self.screens_soon(),
             Event::Error(e) if self.debug => eprintln!("natsuki-pet: error de X: {e:?}"),
@@ -413,9 +457,12 @@ impl App {
     }
 
     fn timers(&mut self, now: Instant) {
-        let drew = self.pet.tick(now, &mut self.x, &self.scr, &mut self.rng);
+        let mut drew = self.pet.tick(now, &mut self.x, &self.scr, &mut self.rng);
         if let Some(d) = self.dust.as_mut() {
-            d.tick(now, &mut self.x, drew);
+            drew |= d.tick(now, &mut self.x, drew);
+        }
+        if drew {
+            self.x.frame_sent(self.pet.win);
         }
         self.after();
         self.menu.tick(now, &mut self.x);
@@ -540,8 +587,8 @@ fn main() {
             std::process::exit(1);
         }
     };
-    // La única ventana del polvo: se crea aquí (después de Natsuki, para quedar
-    // encima) y se reutiliza en cada golpe. Sin compositor no hay polvo: su ventana
+    // Las ventanas del polvo: se crean aquí, después de Natsuki (para quedar
+    // delante de ella), y se reutilizan en cada golpe. Sin compositor no hay polvo: su ventana
     // transparente se vería como un cuadro negro.
     let dust = if x.composited && std::env::var_os("NATSUKI_SIN_POLVO").is_none() {
         dust::Dust::new(&mut x, pet.phys_scale(), pet.frame_interval()).map_err(|e| eprintln!("natsuki-pet: sin polvo: {e}")).ok()
@@ -551,6 +598,7 @@ fn main() {
     x.flush();
 
     let sig_fd = quit_on_signals();
+    raise_priority();
     let debug = std::env::var_os("NATSUKI_DEBUG").is_some();
     let now = Instant::now();
     let mut app = App {

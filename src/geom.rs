@@ -165,25 +165,6 @@ impl RectF {
     pub fn center(&self) -> PointF {
         PointF::new(self.x + self.w / 2.0, self.y + self.h / 2.0)
     }
-    pub fn is_empty(&self) -> bool {
-        self.w <= 0.0 || self.h <= 0.0
-    }
-    pub fn united(&self, o: &RectF) -> RectF {
-        if self.is_empty() {
-            return *o;
-        }
-        if o.is_empty() {
-            return *self;
-        }
-        let l = self.x.min(o.x);
-        let t = self.y.min(o.y);
-        let r = (self.x + self.w).max(o.x + o.w);
-        let b = (self.y + self.h).max(o.y + o.h);
-        RectF::new(l, t, r - l, b - t)
-    }
-    pub fn contains_rect(&self, o: &RectF) -> bool {
-        o.x >= self.x && o.y >= self.y && o.x + o.w <= self.x + self.w && o.y + o.h <= self.y + self.h
-    }
     /// QRectF::toAlignedRect: el rectángulo entero más chico que lo cubre.
     pub fn to_aligned(&self) -> Rect {
         let l = self.x.floor() as i32;

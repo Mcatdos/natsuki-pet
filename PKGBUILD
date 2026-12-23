@@ -1,6 +1,6 @@
 # Paquete local de Natsuki Pet (lo usa instalar.sh; también sirve: makepkg -si)
 pkgname=natsuki-pet
-pkgver=3.2.0
+pkgver=3.3.1
 pkgrel=1
 pkgdesc="Natsuki (DDLC): mascota de escritorio ligera para KDE Plasma (Rust)"
 arch=('x86_64')

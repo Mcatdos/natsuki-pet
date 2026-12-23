@@ -26,6 +26,7 @@ x11rb::atom_manager! {
         _NET_WORKAREA,
         _NET_WM_CM_S0,
         UTF8_STRING,
+        _NATSUKI_FRAME,
     }
 }
 
@@ -91,6 +92,8 @@ pub struct X {
     pub cursor_grab: Cursor,
     pub cursor_arrow: Cursor,
     max_put_bytes: usize,
+    /// Cuadros mandados que X todavía no atiende.
+    pending: u32,
     /// Búfer para juntar las filas de un pedazo (se reutiliza entre cuadros; se
     /// suelta con `release_scratch` cuando ya nada se mueve).
     scratch: Vec<u32>,
@@ -171,6 +174,7 @@ impl X {
             cursor_grab,
             cursor_arrow,
             max_put_bytes,
+            pending: 0,
             scratch: Vec::new(),
         })
     }
@@ -354,6 +358,22 @@ impl X {
             return None;
         }
         Some(Rect::new(v[0] as i32, v[1] as i32, v[2] as i32, v[3] as i32))
+    }
+
+    /// Marca el final de un cuadro: X nos devuelve este aviso cuando ya lo atendió.
+    pub fn frame_sent(&mut self, win: Window) {
+        let ev = ClientMessageEvent::new(32, win, self.atoms._NATSUKI_FRAME, [0u32; 5]);
+        if self.conn.send_event(false, win, EventMask::NO_EVENT, ev).is_ok() {
+            self.pending += 1;
+        }
+    }
+    pub fn frame_done(&mut self) {
+        self.pending = self.pending.saturating_sub(1);
+    }
+    /// X va atrasado (CPU o GPU a tope): mandarle más cuadros solo los amontona y
+    /// luego salen todos de golpe. Mejor saltarse este.
+    pub fn behind(&self) -> bool {
+        self.pending >= 2
     }
 
     pub fn flush(&self) {
