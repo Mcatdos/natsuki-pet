@@ -1,9 +1,10 @@
 [package]
 name = "natsuki-pet"
-version = "3.1.0"
+version = "3.2.0"
 edition = "2021"
 description = "Natsuki (DDLC): mascota de escritorio ligera para KDE Plasma"
 license = "MIT"
+repository = "https://github.com/Mcatdos/natsuki-pet"
 publish = false
 
 [dependencies]

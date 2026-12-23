@@ -1,13 +1,15 @@
 # Paquete local de Natsuki Pet (lo usa instalar.sh; también sirve: makepkg -si)
 pkgname=natsuki-pet
-pkgver=3.1.0
+pkgver=3.2.0
 pkgrel=1
 pkgdesc="Natsuki (DDLC): mascota de escritorio ligera para KDE Plasma (Rust)"
 arch=('x86_64')
+url="https://github.com/Mcatdos/natsuki-pet"
 license=('custom')
 depends=('dbus' 'gcc-libs' 'glibc' 'xorg-xwayland' 'fontconfig')
 makedepends=('cargo' 'pkgconf')
 optdepends=('konsole: actualizarse desde el zip en Descargas'
+            'curl: actualizarse desde GitHub'
             'unzip: actualizarse desde el zip en Descargas'
             'libnotify: avisos'
             'noto-fonts: letras del menú')

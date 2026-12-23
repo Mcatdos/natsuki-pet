@@ -1,8 +1,8 @@
-NATSUKI PET v3.1 — mascota de escritorio ligera (CachyOS / KDE Plasma 6)
+NATSUKI PET v3.2 — mascota de escritorio ligera (CachyOS / KDE Plasma 6)
 Reescrita en Rust: sin Qt, ~5.5 MB de RAM y sin fugas de memoria.
 
 INSTALAR / ACTUALIZAR
-  unzip natsuki-pet-v3.1.zip && cd natsuki-pet && ./instalar.sh
+  unzip natsuki-pet-v3.2.zip && cd natsuki-pet && ./instalar.sh
   (Si ya tienes la 2.9 o la 3.0: en su menú elige «Actualizar (zip en Descargas)» con
    este zip en Descargas. La primera compilación baja las bibliotecas de Rust
    y tarda un minuto; si no tienes Rust, el instalador pone el paquete «rust».)
@@ -25,6 +25,22 @@ CÓMO SE MUEVE (igual que antes)
   Aventarla, columpiarla, los golpes de caricatura con polvito y la silueta de
   6 cajas funcionan igual: es la misma física (box2d-lite de Erin Catto,
   licencia MIT, portada a Rust; ver LICENSE-box2d-lite).
+
+ACTUALIZAR DESDE SU MENÚ (clic derecho)
+  Actualizar desde GitHub ....... baja la última de
+                                  https://github.com/Mcatdos/natsuki-pet
+                                  (si ya la tienes, te lo dice y no hace nada)
+  Actualizar (zip en Descargas) . usa el natsuki-pet….zip más reciente de tu
+                                  carpeta de descargas (sirve sin internet, salvo
+                                  si faltan bibliotecas de Rust por bajar)
+  Las dos abren Konsole, comparan versiones y te piden tu contraseña para
+  instalar. No se actualiza sola: solo cuando tú lo eliges.
+
+CAMBIOS 3.2
+  • Se actualiza desde GitHub o desde el zip en Descargas.
+  • Si la actualización falla, la ventana se queda abierta con el error (antes se
+    cerraba de golpe) y sigues con la versión que tenías.
+  • Si el zip de Descargas no es más nuevo que el instalado, pregunta antes.
 
 CAMBIOS 3.1 (auditoría de dibujo, rendimiento y RAM)
   Dibujo

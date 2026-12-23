@@ -15,7 +15,7 @@ cd natsuki-pet
 bash instalar.sh
 ```
 
-Para actualizar: `git pull` y otra vez `bash instalar.sh`.
+Para actualizar: clic derecho en Natsuki y **Actualizar desde GitHub**, o **Actualizar (zip en Descargas)** si ya tienes el zip.
 
 Opciones: `--scale 0.8`, `--fps 30`, `--calm`. El resto (uso, cambios, diagnóstico) está en [LEEME.txt](LEEME.txt).
 
