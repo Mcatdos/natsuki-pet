@@ -1,0 +1,5 @@
+/target
+/src/target
+/pkg
+*.pkg.tar.*
+*.zip
