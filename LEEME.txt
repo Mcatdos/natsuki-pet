@@ -1,0 +1,101 @@
+NATSUKI PET v3.1 — mascota de escritorio ligera (CachyOS / KDE Plasma 6)
+Reescrita en Rust: sin Qt, ~5.5 MB de RAM y sin fugas de memoria.
+
+INSTALAR / ACTUALIZAR
+  unzip natsuki-pet-v3.1.zip && cd natsuki-pet && ./instalar.sh
+  (Si ya tienes la 2.9 o la 3.0: en su menú elige «Actualizar (zip en Descargas)» con
+   este zip en Descargas. La primera compilación baja las bibliotecas de Rust
+   y tarda un minuto; si no tienes Rust, el instalador pone el paquete «rust».)
+
+USARLA
+  Clic .......................... saltito
+  Doble clic .................... pirueta
+  Agarrarla y moverla .......... la agarras DE DONDE LE PICAS y cuelga de tu
+                                  cursor: columpiala, azótala, suéltala para aventarla
+  Clic derecho .................. menú: ¡Pirueta! · ¡Salta! · Bailar ·
+                                  Quedarse quieta / Reanudar paseos · Salir
+                                  (también con flechas, Enter y Esc)
+  Solo cuenta si le picas A ELLA: en lo transparente alrededor el clic pasa
+  a la ventana de atrás.
+
+CÓMO SE MUEVE (igual que antes)
+  Cada 3–9 s hace algo: camina a saltitos, rebota en su lugar, da un brinco
+  grande o una pirueta. Antes de cada salto se agacha y al caer se aplasta.
+  Con varios monitores cruza de uno a otro, y se para ENCIMA del panel.
+  Aventarla, columpiarla, los golpes de caricatura con polvito y la silueta de
+  6 cajas funcionan igual: es la misma física (box2d-lite de Erin Catto,
+  licencia MIT, portada a Rust; ver LICENSE-box2d-lite).
+
+CAMBIOS 3.1 (auditoría de dibujo, rendimiento y RAM)
+  Dibujo
+  • Natsuki ya no parpadea al empezar a moverse. Se recortaba lo VISIBLE de su
+    ventana, y cada vez que ese recorte crecía X borraba la ventana entera.
+    Ahora solo se recorta dónde recibe clics; el dibujo no se toca.
+  • Vuelos sin tirones: la posición se interpola entre pasos de física. Antes
+    unos cuadros avanzaban de más y otros de menos (a 144 fps, 1 de cada 6
+    cuadros se quedaba congelado).
+  • --fps 60 son 60 de verdad (redondeaba a 62.5, y 144 a 166).
+  • Quieta y mirando a la derecha perdía una columna de pixeles en varias
+    escalas; ahora es copia exacta del sprite. Los bordes quedan suavizados.
+  • El polvo ya no brinca al mover su ventana, y crece con la escala.
+  Rendimiento
+  • Polvo ~12 veces más barato (fórmula directa en vez de trazos).
+  • Un solo despertar por cuadro para Natsuki y su polvo, sin convertir colores
+    en cada envío, y al reaparecer un pedazo se repinta solo ese pedazo.
+  • Si X avisa de un cambio de pantalla que no cambió nada, no hace nada.
+  RAM
+  • Una sola copia de cada sprite (había dos), la imagen del polvo solo existe
+    mientras hay polvo y los búferes se sueltan al quedarse quieta.
+  Otros
+  • El menú se cierra solo a los 12 s sin tocarlo: en Wayland un clic en otra
+    ventana no le llega, y se quedaba con el teclado de X agarrado.
+  • Sin compositor (X11 con efectos apagados) ya no sale el cuadro negro del
+    polvo: simplemente no hay polvo.
+
+CAMBIOS 3.0 (todo para no gastar ni filtrar memoria)
+  • Reescrita en Rust. Sin Qt: ya no carga Qt, ni su tema, ni OpenGL, ni libxcb.
+    RAM: ~6 MB (la 2.9 usaba 25-30 MB). Se probó 3 minutos aventándola, abriendo
+    el menú y pidiéndole piruetas sin parar: la RAM se queda plana. Valgrind:
+    0 bytes perdidos.
+  • Un solo hilo, sin recolector de basura y sin pedir memoria en cada cuadro:
+    los búferes de dibujo se reservan una vez y se reutilizan.
+  • El motor de física es dueño de sus cuerpos (sin punteros sueltos): al
+    terminar el vuelo se borra completo.
+  • El menú carga la fuente del sistema SOLO mientras está abierto; al
+    cerrarlo suelta la fuente y la imagen.
+  • Dibujo del sprite girado/escalado con un filtro propio en enteros
+    (2 veces más rápido que el genérico); solo se sube a X lo que cambió.
+  • Se queda TODO lo bueno de la 2.9: una sola ventana de polvo para toda la
+    sesión, el script de KWin se carga UNA vez (nombre fijo «natsuki_pet»),
+    recorte exacto solo cuando está quieta, ventanas skip-taskbar.
+  • Si se cae el D-Bus de la sesión, sigue funcionando (sin paneles) en vez de
+    quedarse girando.
+
+CONSUMO
+  Quieta: 0 % de CPU (el temporizador de animación se apaga).
+  RAM: ~5.5 MB (unos 7 mientras la avientas y hay polvo).
+
+DIAGNÓSTICO
+  NATSUKI_DEBUG=1 natsuki-pet       cada 10 s dice cuántas veces recortó la
+                                    ventana, cuántos golpes con polvo hubo y
+                                    cuánta RAM usa
+  NATSUKI_SIN_PANELES=1 natsuki-pet  sin el script de KWin
+  NATSUKI_SIN_POLVO=1 natsuki-pet    sin la ventana del polvo
+  (NATSUKI_TEMA_KDE ya no existe: el menú siempre es el rosita.)
+
+OPCIONES
+  natsuki-pet --calm         se mueve la mitad de seguido
+  natsuki-pet --scale 0.8    más chiquita (o 1.3 más grande)
+  natsuki-pet --fps 30       menos cuadros por segundo
+
+PARA PROGRAMAR
+  cargo build --release      binario en target/release/natsuki-pet
+  cargo test --release       pruebas (física, JSON de KWin, dibujo)
+  cargo test --release -- --ignored --test-threads=1
+                             pruebas con servidor X (parpadeo, sprite exacto, polvo)
+  src/pet.rs      comportamiento de Natsuki (saltos, agarre, golpes)
+  src/physics.rs  lanzamiento con box2d     src/b2d.rs   box2d-lite en Rust
+  src/dust.rs     nubecitas de polvo        src/menu.rs  menú rosita
+  src/panels.rs   script de KWin            src/x11.rs   ventanas X11
+
+DESINSTALAR: sudo pacman -R natsuki-pet

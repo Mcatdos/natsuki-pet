@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Natsuki Pet
+GenericName=Mascota de escritorio
+Comment=Natsuki brincando por tu escritorio
+Exec=natsuki-pet
+Icon=natsuki-pet
+Categories=Amusement;
+Keywords=natsuki;ddlc;pet;mascota;
+StartupNotify=false
+X-KDE-StartupNotify=false
