@@ -151,26 +151,26 @@ fn newest_zip(dir: &Path) -> Option<PathBuf> {
         .map(|e| e.path())
 }
 
-/// «Actualizar (zip en Descargas)»: abre Konsole y corre instalar.sh --auto.
-fn self_update() {
-    let zip = newest_zip(&downloads_dir());
-    if zip.is_none() || !has_program("konsole") {
-        if has_program("notify-send") {
-            let msg = if zip.is_none() {
-                "Pon el zip nuevo (natsuki-pet….zip) en Descargas y vuelve a intentarlo."
-            } else {
-                "Necesito Konsole para actualizarme."
-            };
-            spawn("notify-send", &["-a", "Natsuki", "-i", "natsuki-pet", "Natsuki", msg]);
-        }
-        return;
+fn notify(msg: &str) {
+    if has_program("notify-send") {
+        spawn("notify-send", &["-a", "Natsuki", "-i", "natsuki-pet", "Natsuki", msg]);
     }
-    let script = "set -e; t=$(mktemp -d); unzip -q \"$1\" -d \"$t\"; \
-                  d=$(dirname \"$(find \"$t\" -name instalar.sh | head -n1)\"); \
-                  cd \"$d\" && bash ./instalar.sh --auto; rm -rf \"$t\"; \
-                  echo; read -n1 -rsp 'Listo. Presiona una tecla para cerrar…'";
-    let zip = zip.unwrap();
-    spawn("konsole", &["-e", "bash", "-c", script, "natsuki-update", &zip.to_string_lossy()]);
+}
+
+/// «Actualizar desde GitHub» / «Actualizar (zip en Descargas)»: abre Konsole y
+/// corre actualizar.sh, que compara versiones e instala con instalar.sh --auto.
+fn self_update(from_github: bool) {
+    let zip = if from_github { None } else { newest_zip(&downloads_dir()) };
+    if !from_github && zip.is_none() {
+        return notify("Pon el zip nuevo (natsuki-pet….zip) en Descargas y vuelve a intentarlo.");
+    }
+    if !has_program("konsole") {
+        return notify("Necesito Konsole para actualizarme.");
+    }
+    let source = if from_github { "github" } else { "zip" };
+    let zip = zip.unwrap_or_default();
+    let script = include_str!("actualizar.sh");
+    spawn("konsole", &["-e", "bash", "-c", script, "natsuki-update", source, &zip.to_string_lossy(), VERSION]);
 }
 
 // --- D-Bus -----------------------------------------------------------------------------
@@ -332,7 +332,8 @@ impl App {
                 let p = !self.pet.paused;
                 self.pet.set_paused(p);
             }
-            Update => self_update(),
+            UpdateGithub => self_update(true),
+            UpdateZip => self_update(false),
             Quit => self.quit = true,
         }
     }

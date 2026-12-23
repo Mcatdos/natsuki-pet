@@ -17,7 +17,8 @@ pub enum Action {
     Jump,
     Dance,
     TogglePause,
-    Update,
+    UpdateGithub,
+    UpdateZip,
     Quit,
 }
 
@@ -198,13 +199,14 @@ impl Menu {
             return Ok(());
         };
         let d = x.dpr;
-        let labels: [(&str, Option<Action>); 7] = [
+        let labels: [(&str, Option<Action>); 8] = [
             ("¡Pirueta!", Some(Action::Pirouette)),
             ("¡Salta!", Some(Action::Jump)),
             ("Bailar", Some(Action::Dance)),
             (if paused { "Reanudar paseos" } else { "Quedarse quieta" }, Some(Action::TogglePause)),
             ("", None),
-            ("Actualizar (zip en Descargas)", Some(Action::Update)),
+            ("Actualizar desde GitHub", Some(Action::UpdateGithub)),
+            ("Actualizar (zip en Descargas)", Some(Action::UpdateZip)),
             ("", Some(Action::Quit)),
         ];
         let quit = format!("Salir  ·  v{version}");
